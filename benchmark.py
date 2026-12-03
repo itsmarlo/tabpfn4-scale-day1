@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import time
 from datetime import datetime, timezone
@@ -22,8 +23,14 @@ def main() -> None:
     parser.add_argument("--execute", action="store_true", help="Run billable API predictions")
     args = parser.parse_args()
 
-    token_file = Path.home() / ".autofit" / "login_token"
-    set_access_token(token_file.read_text().strip())
+    token = os.environ.get("TABPFN_TOKEN", "").strip()
+    if not token:
+        token_file = Path.home() / ".autofit" / "login_token"
+        if token_file.exists():
+            token = token_file.read_text().strip()
+    if not token:
+        raise RuntimeError("Set TABPFN_TOKEN or sign in with `autofit login` first")
+    set_access_token(token)
 
     data = pd.read_csv(args.data)
     expected = {"id", "attrition"}

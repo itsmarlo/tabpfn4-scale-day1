@@ -16,8 +16,8 @@ the server hardware, so the timings include network transfer and server time.
 
 1. Download `train.csv` from the linked Kaggle competition into `data/train.csv`.
 2. Install Python 3.10+ and `pip install -r requirements.txt`.
-3. Sign in with `autofit login`, or update `benchmark.py` to read your own
-   `TABPFN_TOKEN`. The saved token stays local and is not included in results.
+3. Set `TABPFN_TOKEN` to your Prior Labs API key, or sign in with `autofit login`.
+   The token stays local and is not included in results.
 4. Preview API token quotes, then run:
 
 ```bash
