@@ -44,6 +44,6 @@ python benchmark.py --data data/train.csv --execute
 
 To preview credit quotes without fitting or changing saved results, omit `--execute`. The script saves each completed case atomically in `benchmark-results-local.json`; if that file exists with the same data hash and setup, rerunning skips completed cases. The published `benchmark-results-v2.json` stays intact. Use `--client-hardware` to record your client hardware in a new run. Use a new `--output` path for a fresh timing run. The data are excluded from Git, but their SHA-256 is recorded in the results so readers can verify they used the same CSV. Calls use API credits; quotes total 1,170,309 for these 12 cases.
 
-## Video and figure
+## Figure
 
-[Watch the updated 63-second explainer](day1-explainer-v2.mp4) for the paired version comparison and plot. The [original video](day1-explainer.mp4) covers only the first seed-42 TabPFN-4 size test. To regenerate the published figure, use `python plot_results.py`. For a new local run, use `python plot_results.py --results benchmark-results-local.json`. On macOS, install Pillow and `imageio-ffmpeg` and run `python make_video_v2.py` to regenerate the narrated video; it uses the system `say` voice.
+To regenerate the published figure, run `python plot_results.py`. For a new local benchmark run, use `python plot_results.py --results benchmark-results-local.json`.
