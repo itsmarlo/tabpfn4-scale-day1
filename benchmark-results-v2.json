@@ -1,0 +1,160 @@
+{
+  "spec": {
+    "source": "https://www.kaggle.com/competitions/playground-series-s6e12/data",
+    "source_sha256": "ea78fe32aa737b9408455a424ecf45865c3d67957989d47fd7713ed82016b784",
+    "rows": 699689,
+    "features": 27,
+    "holdout_rows": 10000,
+    "small_train_rows": 100000,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "versions": [
+      "v3.5",
+      "v4"
+    ],
+    "n_estimators": 1,
+    "client_hardware": "Apple M5 MacBook Pro, 16 GB unified memory",
+    "client_platform": "macOS-26.7.4-arm64-arm-64bit-Mach-O",
+    "server_hardware": "Prior Labs hosted API; hardware not disclosed",
+    "timing": "time.perf_counter; fit and predict separately; includes upload, network, queue and server time"
+  },
+  "runs": [
+    {
+      "seed": 42,
+      "version": "v3.5",
+      "size": "100k",
+      "training_rows": 100000,
+      "quoted_tokens": 10000,
+      "fit_seconds": 4.5807253750026575,
+      "predict_seconds": 7.3932796670014795,
+      "roc_auc": 0.8443638117028336,
+      "finished_utc": "2026-12-08T20:31:16.301800+00:00"
+    },
+    {
+      "seed": 42,
+      "version": "v4",
+      "size": "100k",
+      "training_rows": 100000,
+      "quoted_tokens": 12000,
+      "fit_seconds": 4.391207874999964,
+      "predict_seconds": 2.138968584000395,
+      "roc_auc": 0.8460756563398729,
+      "finished_utc": "2026-12-08T20:31:23.040239+00:00"
+    },
+    {
+      "seed": 42,
+      "version": "v3.5",
+      "size": "full",
+      "training_rows": 689689,
+      "quoted_tokens": 122701,
+      "fit_seconds": 15.256119917001342,
+      "predict_seconds": 135.53347008399942,
+      "roc_auc": 0.8470883974663113,
+      "finished_utc": "2026-12-08T20:33:54.030139+00:00"
+    },
+    {
+      "seed": 42,
+      "version": "v4",
+      "size": "full",
+      "training_rows": 689689,
+      "quoted_tokens": 245402,
+      "fit_seconds": 15.203306415998668,
+      "predict_seconds": 10.53760945799877,
+      "roc_auc": 0.8474154708335138,
+      "finished_utc": "2026-12-08T20:34:20.002893+00:00"
+    },
+    {
+      "seed": 43,
+      "version": "v3.5",
+      "size": "100k",
+      "training_rows": 100000,
+      "quoted_tokens": 10000,
+      "fit_seconds": 4.816325499999948,
+      "predict_seconds": 7.613460874999873,
+      "roc_auc": 0.8281148601529735,
+      "finished_utc": "2026-12-08T20:34:33.127218+00:00"
+    },
+    {
+      "seed": 43,
+      "version": "v4",
+      "size": "100k",
+      "training_rows": 100000,
+      "quoted_tokens": 12000,
+      "fit_seconds": 4.232737416998134,
+      "predict_seconds": 4.077920584000822,
+      "roc_auc": 0.8288004595368844,
+      "finished_utc": "2026-12-08T20:34:41.572830+00:00"
+    },
+    {
+      "seed": 43,
+      "version": "v3.5",
+      "size": "full",
+      "training_rows": 689689,
+      "quoted_tokens": 122701,
+      "fit_seconds": 17.576272833000985,
+      "predict_seconds": 135.7332141250008,
+      "roc_auc": 0.8291825750407227,
+      "finished_utc": "2026-12-08T20:37:15.078517+00:00"
+    },
+    {
+      "seed": 43,
+      "version": "v4",
+      "size": "full",
+      "training_rows": 689689,
+      "quoted_tokens": 245402,
+      "fit_seconds": 15.456020665998949,
+      "predict_seconds": 10.653343416001007,
+      "roc_auc": 0.8310867252793628,
+      "finished_utc": "2026-12-08T20:37:41.463945+00:00"
+    },
+    {
+      "seed": 44,
+      "version": "v3.5",
+      "size": "100k",
+      "training_rows": 100000,
+      "quoted_tokens": 10000,
+      "fit_seconds": 5.044098624999606,
+      "predict_seconds": 4.550399833002302,
+      "roc_auc": 0.8297195264680541,
+      "finished_utc": "2026-12-08T20:37:51.858938+00:00"
+    },
+    {
+      "seed": 44,
+      "version": "v4",
+      "size": "100k",
+      "training_rows": 100000,
+      "quoted_tokens": 12000,
+      "fit_seconds": 4.457184375001816,
+      "predict_seconds": 2.1958020829988527,
+      "roc_auc": 0.8298364140861648,
+      "finished_utc": "2026-12-08T20:37:58.662274+00:00"
+    },
+    {
+      "seed": 44,
+      "version": "v3.5",
+      "size": "full",
+      "training_rows": 689689,
+      "quoted_tokens": 122701,
+      "fit_seconds": 17.563142125000013,
+      "predict_seconds": 135.64819712499957,
+      "roc_auc": 0.8312626208029601,
+      "finished_utc": "2026-12-08T20:40:32.063040+00:00"
+    },
+    {
+      "seed": 44,
+      "version": "v4",
+      "size": "full",
+      "training_rows": 689689,
+      "quoted_tokens": 245402,
+      "fit_seconds": 15.374328791000153,
+      "predict_seconds": 13.728375457998482,
+      "roc_auc": 0.8318808021164077,
+      "finished_utc": "2026-12-08T20:41:01.401059+00:00"
+    }
+  ],
+  "credits_before": 15858402,
+  "credits_after_last_run": 17028711
+}

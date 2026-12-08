@@ -1,11 +1,13 @@
-"""Compare TabPFN-4 training sizes on one fixed S6E12 holdout."""
+"""Paired TabPFN-3.5/4 scale benchmark on fixed held-out attrition rows."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,87 +17,130 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 from tabpfn_client import TabPFNClassifier, estimate_cost, get_api_usage, set_access_token
 
+VERSIONS = ("v3.5", "v4")
+SIZES = ("100k", "full")
+DEFAULT_SEEDS = (42, 43, 44)
+
+
+def data_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def credits_used() -> int | None:
+    match = re.search(r"used\s+(\d+)\s+of", str(get_api_usage()))
+    return int(match.group(1)) if match else None
+
+
+def save(path: Path, result: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(result, indent=2) + "\n")
+    temporary.replace(path)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, required=True, help="Path to Kaggle train.csv")
-    parser.add_argument("--output", type=Path, default=Path("benchmark-results.json"))
-    parser.add_argument("--execute", action="store_true", help="Run billable API predictions")
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--output", type=Path, default=Path("benchmark-results-local.json"))
+    parser.add_argument("--seeds", type=int, nargs="+", default=DEFAULT_SEEDS)
+    parser.add_argument("--execute", action="store_true", help="Run API fits and predictions")
+    parser.add_argument("--client-hardware", default="not specified",
+                        help="Human-readable client hardware for timing context")
     args = parser.parse_args()
 
     token = os.environ.get("TABPFN_TOKEN", "").strip()
+    token_path = Path.home() / ".autofit" / "login_token"
+    if not token and token_path.exists():
+        token = token_path.read_text().strip()
     if not token:
-        token_file = Path.home() / ".autofit" / "login_token"
-        if token_file.exists():
-            token = token_file.read_text().strip()
-    if not token:
-        raise RuntimeError("Set TABPFN_TOKEN or sign in with `autofit login` first")
+        raise RuntimeError("Set TABPFN_TOKEN or run `autofit login`")
     set_access_token(token)
 
-    data = pd.read_csv(args.data)
-    expected = {"id", "attrition"}
-    if not expected.issubset(data.columns):
-        raise ValueError(f"Expected columns missing: {expected - set(data.columns)}")
-    fit_pool, holdout = train_test_split(
-        data, test_size=10_000, stratify=data["attrition"], random_state=42
-    )
-    small, _ = train_test_split(
-        fit_pool, train_size=100_000, stratify=fit_pool["attrition"], random_state=42
-    )
-    feature_columns = [column for column in data if column not in expected]
-    x_holdout = holdout[feature_columns]
-    y_holdout = (holdout["attrition"] == "Yes").astype(int)
-
-    result = {
-        "dataset": "Kaggle Playground Series S6E12 train.csv",
+    frame = pd.read_csv(args.data)
+    if not {"id", "attrition"} <= set(frame.columns):
+        raise ValueError("Expected id and attrition columns")
+    if frame["id"].duplicated().any() or frame["attrition"].isna().any():
+        raise ValueError("IDs must be unique and labels complete")
+    if set(frame["attrition"].unique()) != {"No", "Yes"}:
+        raise ValueError("Expected No and Yes labels")
+    columns = [c for c in frame if c not in ("id", "attrition")]
+    sha = data_hash(args.data)
+    spec = {
         "source": "https://www.kaggle.com/competitions/playground-series-s6e12/data",
-        "model": "TabPFN-4 hosted API",
+        "source_sha256": sha,
+        "rows": len(frame),
+        "features": len(columns),
+        "holdout_rows": 10000,
+        "small_train_rows": 100000,
+        "seeds": list(args.seeds),
+        "versions": list(VERSIONS),
         "n_estimators": 1,
-        "split": "10,000-row stratified holdout, random_state=42",
-        "sample": "100,000 stratified rows of the fit pool, random_state=42",
-        "original_rows": len(data),
-        "holdout_rows": len(holdout),
-        "features": len(feature_columns),
-        "client_hardware": "Apple M5 MacBook Pro, 16 GB unified memory",
-        "server_hardware": "Prior Labs hosted API; hardware not disclosed",
+        "client_hardware": args.client_hardware,
         "client_platform": platform.platform(),
-        "runs": [],
+        "server_hardware": "Prior Labs hosted API; hardware not disclosed",
+        "timing": "time.perf_counter; fit and predict separately; includes upload, network, queue and server time",
     }
-    result["usage_before"] = get_api_usage()
-    print(result["usage_before"], flush=True)
-    for label, train in (("100k", small), ("full", fit_pool)):
-        x_train = train[feature_columns]
-        quote = estimate_cost(
-            x_train, x_holdout, model_version="v4", n_estimators=1
-        ).estimated_cost
-        print(f"{label}: {len(train):,} training rows, quoted {quote:,} tokens", flush=True)
-        run = {"size": label, "training_rows": len(train), "quoted_tokens": quote}
-        if args.execute:
-            model = TabPFNClassifier.create_default_for_version(
-                "v4", n_estimators=1, random_state=42
-            )
-            start = time.perf_counter()
-            model.fit(x_train, train["attrition"])
-            run["fit_seconds"] = time.perf_counter() - start
-            start = time.perf_counter()
-            probabilities = model.predict_proba(x_holdout)
-            run["predict_seconds"] = time.perf_counter() - start
-            yes_index = list(model.classes_).index("Yes")
-            run["roc_auc"] = roc_auc_score(y_holdout, probabilities[:, yes_index])
-            run["finished_utc"] = datetime.now(timezone.utc).isoformat()
-            print(
-                f"{label}: AUC {run['roc_auc']:.6f}, "
-                f"fit {run['fit_seconds']:.1f}s, "
-                f"predict {run['predict_seconds']:.1f}s",
-                flush=True,
-            )
-        result["runs"].append(run)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2) + "\n")
+    if args.output.exists() and args.execute:
+        result = json.loads(args.output.read_text())
+        if result["spec"] != spec:
+            raise ValueError("Existing result spec differs; choose another --output")
+    else:
+        result = {"spec": spec, "runs": []}
+    done = {(r["seed"], r["version"], r["size"]) for r in result["runs"]}
+    if args.execute and "credits_before" not in result:
+        result["credits_before"] = credits_used()
+        save(args.output, result)
+
+    for seed in args.seeds:
+        pool, holdout = train_test_split(
+            frame, test_size=10000, stratify=frame["attrition"], random_state=seed
+        )
+        small, _ = train_test_split(
+            pool, train_size=100000, stratify=pool["attrition"], random_state=seed
+        )
+        x_holdout = holdout[columns]
+        y_holdout = (holdout["attrition"] == "Yes").astype(int)
+        for size, train in (("100k", small), ("full", pool)):
+            for version in VERSIONS:
+                key = (seed, version, size)
+                if key in done:
+                    print("reuse", *key, flush=True)
+                    continue
+                quote = estimate_cost(
+                    train[columns], x_holdout, model_version=version, n_estimators=1
+                ).estimated_cost
+                print(f"seed={seed} {version} {size}: quote={quote:,}", flush=True)
+                if not args.execute:
+                    continue
+                model = TabPFNClassifier.create_default_for_version(
+                    version, n_estimators=1, random_state=seed
+                )
+                start = time.perf_counter()
+                model.fit(train[columns], train["attrition"])
+                fit_seconds = time.perf_counter() - start
+                start = time.perf_counter()
+                probabilities = model.predict_proba(x_holdout)
+                predict_seconds = time.perf_counter() - start
+                yes = list(model.classes_).index("Yes")
+                row = {
+                    "seed": seed, "version": version, "size": size,
+                    "training_rows": len(train), "quoted_tokens": quote,
+                    "fit_seconds": fit_seconds,
+                    "predict_seconds": predict_seconds,
+                    "roc_auc": roc_auc_score(y_holdout, probabilities[:, yes]),
+                    "finished_utc": datetime.now(timezone.utc).isoformat(),
+                }
+                result["runs"].append(row)
+                done.add(key)
+                result["credits_after_last_run"] = credits_used()
+                save(args.output, result)
+                print(f"AUC={row['roc_auc']:.6f}; total={fit_seconds+predict_seconds:.2f}s", flush=True)
     if args.execute:
-        result["usage_after"] = get_api_usage()
-        args.output.write_text(json.dumps(result, indent=2) + "\n")
-        print(result["usage_after"], flush=True)
+        print(f"Saved {len(result['runs'])} runs to {args.output}", flush=True)
 
 
 if __name__ == "__main__":
